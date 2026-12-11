@@ -2,7 +2,7 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/brand/wordmark-dark.svg">
-  <img alt="automated-stock-trading-systems" src="docs/images/brand/wordmark-light.svg" height="52">
+  <img alt="automated-stock-trading-systems" src="docs/images/brand/wordmark-light.svg" width="511" height="52">
 </picture>
 
 # automated-stock-trading-systems
@@ -26,26 +26,6 @@ An unofficial study companion to the book *Automated Stock Trading Systems* (Lau
 
 <p align="center"><sub>Seven Bensdorp systems backtested individually on the synthetic universe (equity indexed to 100).</sub></p>
 
-## Try it
-
-One line, real prices, equity curve printed in your terminal (needs internet for the Yahoo download; no API key):
-
-```bash
-pip install -e ".[data]" && asts run --suite suite6 --symbols AAPL,MSFT,JPM --start 2010-01-01 --end 2019-12-31 --chart
-```
-
-It ends with the performance summary and a text chart of the account equity, for example:
-
-```text
-Equity curve
-     166,753 |                                                           *
-     142,479 |                                                ***  *
-     118,205 |                           *****  *******
-     100,000 |*************
-```
-
-(Excerpt of an actual run; a 3-stock hand-picked universe, so illustrative only.) Prefer fully offline? Use the quick start below.
-
 ## Quick start
 
 ```bash
@@ -55,6 +35,24 @@ asts run --suite suite7 --synthetic
 ```
 
 This installs the core package (`pandas`, `numpy`, `pyyaml`), compares each system against the combined suites in ~10 seconds offline, and runs all seven systems on the reproducible synthetic universe.
+
+For real prices in one line (needs internet for the Yahoo download; no API key):
+
+```bash
+pip install -e ".[data]" && asts run --suite suite6 --symbols AAPL,MSFT,JPM --start 2010-01-01 --end 2019-12-31 --chart
+```
+
+It prints the performance summary and a text chart of the account equity:
+
+```text
+Equity curve
+     166,753 |                                                           *
+     142,479 |                                                ***  *
+     118,205 |                           *****  *******
+     100,000 |*************
+```
+
+<sub>Excerpt of an actual run on a hand-picked 3-stock universe; illustrative only.</sub>
 
 ## The seven systems
 
@@ -78,7 +76,7 @@ Suites follow the book's chapters: `suite3` (1, 3 + 2), `suite6` (1, 3, 4, 5 + 2
 
 A single edge is fragile. Conceptually different systems — long and short, trend-following and mean-reversion — draw down at different times, so running them together smooths the equity curve.
 
-![examples/run_suite.py output](docs/images/run_suite.png)
+<img src="docs/images/run_suite.png" alt="Terminal output from examples/run_suite.py comparing individual systems and combined suites on synthetic data" width="100%">
 
 Read the numbers as evidence that the code implements the rules, not as performance — the universe is synthetic. The full table, a tear sheet, and the Monte Carlo / position-sizing sensitivity / walk-forward checks (`asts montecarlo|sensitivity|walkforward`) are in [`docs/results.md`](docs/results.md) and [`docs/robustness.md`](docs/robustness.md).
 
