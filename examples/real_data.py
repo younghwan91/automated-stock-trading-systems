@@ -14,14 +14,11 @@ the point-in-time universe the book backtests. Treat results as illustrative.
 from __future__ import annotations
 
 import os
-import warnings
 
 from asts.backtest import run_backtest
 from asts.core.engine import BacktestConfig
 from asts.metrics import format_metrics
 from asts.systems import build_suite
-
-warnings.filterwarnings("ignore")
 
 TICKERS = [
     "SPY",  # benchmark + hedge (required)

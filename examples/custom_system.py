@@ -11,7 +11,6 @@ Run from the repo root:  python examples/custom_system.py
 from __future__ import annotations
 
 import math
-import warnings
 
 import numpy as np
 
@@ -20,8 +19,6 @@ from asts.core.system import Bars, CandidateSpec, ExitSpec, TradingSystem
 from asts.core.types import Direction, OrderType, Position, SizingParams, Style
 from asts.data.synthetic import make_universe
 from asts.metrics import format_metrics
-
-warnings.filterwarnings("ignore")
 
 
 class System8LongDonchianBreakout(TradingSystem):

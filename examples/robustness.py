@@ -9,15 +9,11 @@ drawdown, and whether the edge survives out of sample.
 
 from __future__ import annotations
 
-import warnings
-
 from asts.analysis import monte_carlo_equity, walk_forward
 from asts.analysis.sensitivity import format_sweep, run_sizing_sweep
 from asts.backtest import run_backtest
 from asts.data.synthetic import make_universe
 from asts.systems import build_suite
-
-warnings.filterwarnings("ignore")
 
 
 def main() -> None:

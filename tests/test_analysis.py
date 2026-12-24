@@ -1,7 +1,6 @@
 """Tests for the robustness layer: Monte Carlo, sizing sweep, walk-forward."""
 
 import datetime as dt
-import warnings
 
 import numpy as np
 import pandas as pd
@@ -12,8 +11,6 @@ from asts.backtest import run_backtest
 from asts.core.engine import BacktestConfig
 from asts.data.synthetic import make_universe
 from asts.systems import build_suite
-
-warnings.filterwarnings("ignore")
 
 
 @pytest.fixture(scope="module")

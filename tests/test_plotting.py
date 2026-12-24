@@ -1,14 +1,10 @@
 """Smoke test for the optional tear-sheet plotting (headless Agg backend)."""
 
-import warnings
-
 import pytest
 
 from asts.backtest import run_backtest
 from asts.data.synthetic import make_universe
 from asts.systems import build_suite
-
-warnings.filterwarnings("ignore")
 
 pytest.importorskip("matplotlib")
 
