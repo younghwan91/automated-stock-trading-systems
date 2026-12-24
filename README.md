@@ -46,9 +46,9 @@ It prints the performance summary and a text chart of the account equity:
 
 ```text
 Equity curve
-     166,753 |                                                           *
-     142,479 |                                                ***  *
-     118,205 |                           *****  *******
+     156,014 |                                                           *
+     135,645 |                                                ***   *
+     115,277 |                           ***** ********
      100,000 |*************
 ```
 

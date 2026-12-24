@@ -84,6 +84,9 @@ class BacktestEngine:
                 if (start is None or d >= start) and (end is None or d <= end)
             ]
 
+        if not self.calendar:
+            raise ValueError(f"no {market_symbol} trading days in the requested date range")
+
         # Pending orders keyed for execution on the following day.
         self._pending_entries: list[EntryOrder] = []
         self._pending_exits: list[ExitOrder] = []

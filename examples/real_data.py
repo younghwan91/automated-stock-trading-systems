@@ -3,7 +3,7 @@
     pip install -e ".[data,plot]"
     python examples/real_data.py
 
-Downloads are cached under ``data/cache/`` as Parquet, so repeat runs are fast
+Downloads are cached under ``data/cache/`` as CSV, so repeat runs are fast
 and offline. Edit ``TICKERS`` to taste; ``SPY`` is required as the benchmark and
 the catastrophe-hedge instrument.
 
@@ -13,6 +13,7 @@ the point-in-time universe the book backtests. Treat results as illustrative.
 
 from __future__ import annotations
 
+import os
 import warnings
 
 from asts.backtest import run_backtest
@@ -49,11 +50,12 @@ def main() -> None:
     try:
         from asts.plotting import plot_tearsheet
 
+        os.makedirs("results", exist_ok=True)
         bench = universe["SPY"]["close"]
         plot_tearsheet(out.equity, benchmark=bench, title="ASTS suite6 — real data",
                        savepath="results/real_data_tearsheet.png")
         print("Tear sheet -> results/real_data_tearsheet.png")
-    except Exception as exc:  # plotting is optional
+    except ImportError as exc:  # plotting is optional
         print(f"(skipped plot: {exc})")
 
 

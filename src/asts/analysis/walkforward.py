@@ -72,6 +72,8 @@ def walk_forward(
     mar_days = 0.0
     oos_days = 0
     # Whole months, so fractional years such as 1.5 work too.
+    if round(is_years * 12) < 1 or round(oos_years * 12) < 1:
+        raise ValueError("is_years and oos_years must be at least one month")
     is_span = pd.DateOffset(months=round(is_years * 12))
     oos_span = pd.DateOffset(months=round(oos_years * 12))
 
