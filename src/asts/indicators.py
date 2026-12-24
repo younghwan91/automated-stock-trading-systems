@@ -33,15 +33,9 @@ def _wilder_smoothing(series: pd.Series, period: int) -> pd.Series:
 def true_range(high: pd.Series, low: pd.Series, close: pd.Series) -> pd.Series:
     """The classic True Range: max of the three candidate ranges."""
     prev_close = close.shift(1)
-    tr = pd.concat(
-        [
-            high - low,
-            (high - prev_close).abs(),
-            (low - prev_close).abs(),
-        ],
-        axis=1,
-    ).max(axis=1)
-    return tr
+    # fmax skips NaN: the first bar has no previous close.
+    gap = np.fmax((high - prev_close).abs(), (low - prev_close).abs())
+    return np.fmax(high - low, gap)
 
 
 def atr(high: pd.Series, low: pd.Series, close: pd.Series, period: int = 14) -> pd.Series:

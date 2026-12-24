@@ -17,6 +17,7 @@ Two resampling schemes:
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass
 
 import numpy as np
@@ -124,12 +125,7 @@ def monte_carlo_equity(
 
 def _block_sample(returns: np.ndarray, horizon: int, block: int, rng) -> np.ndarray:
     n = returns.size
-    out = np.empty(horizon)
-    filled = 0
-    while filled < horizon:
-        start = rng.integers(0, n)
-        take = min(block, horizon - filled)
-        idx = (start + np.arange(take)) % n  # wrap-around (stationary bootstrap)
-        out[filled : filled + take] = returns[idx]
-        filled += take
-    return out
+    block = min(block, horizon)
+    starts = rng.integers(0, n, size=math.ceil(horizon / block))
+    idx = (starts[:, None] + np.arange(block)) % n  # wrap around the end of the data
+    return returns[idx.ravel()[:horizon]]

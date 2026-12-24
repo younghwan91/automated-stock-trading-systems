@@ -53,18 +53,11 @@ class Bars:
     NumPy array aligned to ``b.dates``. Systems index by integer bar ``i``.
     """
 
-    __slots__ = ("symbol", "dates", "cols")
-
     def __init__(self, symbol: str, dates, cols: dict):
         self.symbol = symbol
         self.dates = dates
         self.cols = cols
-
-    def __getattr__(self, name):
-        try:
-            return self.cols[name]
-        except KeyError as exc:  # pragma: no cover - defensive
-            raise AttributeError(name) from exc
+        self.__dict__.update(cols)  # plain attributes: systems read them for every bar
 
     def __len__(self) -> int:
         return len(self.dates)
