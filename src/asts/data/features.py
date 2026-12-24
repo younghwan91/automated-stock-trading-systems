@@ -26,8 +26,11 @@ def compute_features(df: pd.DataFrame) -> pd.DataFrame:
     missing = [c for c in OHLCV if c not in df.columns]
     if missing:
         raise ValueError(f"OHLCV frame missing columns: {missing}")
+    if pd.api.types.is_numeric_dtype(df.index):
+        raise ValueError("OHLCV frame must be indexed by date, not by row number")
+    df.index = pd.DatetimeIndex(df.index)  # also accepts text and datetime.date
     df = df.dropna(subset=list(OHLCV)).sort_index()
-    dates = pd.DatetimeIndex(df.index).normalize()
+    dates = df.index.normalize()
     if dates.has_duplicates:
         first = dates[dates.duplicated()][0].date()
         raise ValueError(f"OHLCV frame has more than one row for {first}; expected daily bars")
@@ -72,6 +75,6 @@ def to_bars(symbol: str, df: pd.DataFrame) -> Bars:
     dates = df.index.to_pydatetime()
     dates = np.array([d.date() for d in dates], dtype=object)
     cols: dict[str, np.ndarray] = {}
-    for name in df.columns:
+    for name in df.select_dtypes("number").columns:  # ignore extras such as a ticker
         cols[name] = df[name].to_numpy(dtype="float64")
     return Bars(symbol, dates, cols)

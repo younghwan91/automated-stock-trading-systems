@@ -1,7 +1,7 @@
 """System 7 — The Catastrophe Hedge.
 
-Long-term trend-following *short* on the market index only (SPY by default). Goes short on a fresh 50-day
-closing low and stays short until a 70-day closing high. It is a net loser on a
+Long-term trend-following *short* on the market index only (SPY by default).
+Goes short on a fresh 50-day closing low and stays short until a 70-day closing high or a 3 x ATR stop. It is a net loser on a
 bullish backtest by design — it is insurance against 1929/1987/2008-style
 down-momentum regimes where the mean-reversion shorts have no setups.
 

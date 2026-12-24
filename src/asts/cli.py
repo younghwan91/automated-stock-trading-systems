@@ -82,6 +82,15 @@ def _prepare_plot(path: str) -> None:
 
 # -- data -----------------------------------------------------------------
 def _build_universe(args):
+    universe = _load_data(args)
+    warmup = BacktestConfig.warmup_bars
+    if len(universe[args.market]) <= warmup:
+        print(f"note: nothing trades in the first {warmup} bars; use a longer date range",
+              file=sys.stderr)
+    return universe
+
+
+def _load_data(args):
     if args.start >= args.end:
         raise ValueError(f"--start {args.start} is not before --end {args.end}")
     if not args.symbols:

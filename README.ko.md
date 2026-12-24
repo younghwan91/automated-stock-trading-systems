@@ -12,7 +12,7 @@
 Laurens Bensdorp의 저서 *Automated Stock Trading Systems*(2020)을 학습하기 위한 비공식 코드 저장소입니다. 책에 공개된 규칙을 실행 가능한 코드로 옮겨 각 시스템의 매매 동작을 직접 확인할 수 있습니다. 저자나 출판사와 제휴·보증 관계가 없으며, 트레이딩 제품도 아닙니다.
 
 [![CI](https://github.com/younghwan91/automated-stock-trading-systems/actions/workflows/ci.yml/badge.svg)](https://github.com/younghwan91/automated-stock-trading-systems/actions/workflows/ci.yml)
-[![Python](https://img.shields.io/badge/python-3.10%20%7C%203.11%20%7C%203.12-blue)](https://www.python.org/)
+[![Python](https://img.shields.io/badge/python-3.10%20to%203.14-blue)](https://www.python.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
 [문서](docs/guide.md) · [시스템 명세](docs/systems_spec.md) · [결과](docs/results.md) · [English](README.md)
@@ -58,17 +58,17 @@ Equity curve
 
 - **의도적으로 서로 다른 7개 시스템**: 롱 4개, 숏 3개, 추세 추종 3개, 평균 회귀 4개로 구성되며, 그중 하나는 SPY 숏을 이용한 폭락 헤지(crash hedge) 전략입니다.
 - **오프라인 실행**: 기본 유니버스는 합성 데이터(`asts.data.synthetic`)를 사용합니다. 랜덤 워크 종목들과 상승·하락 국면이 설계된 지수를 포함해 추세 필터와 재해 헤지가 실제로 작동합니다.
-- **7개 모두를 구동하는 단일 엔진**: 일봉 이벤트 루프, 익일 시가(MOO)·종가(MOC)·지정가 체결, 보호 손절 및 트레일링 스톱, 2% 리스크 비율 사이징, 시스템당 최대 10개 포지션을 지원합니다.
+- **7개 모두를 구동하는 단일 엔진**: 일봉 이벤트 루프, 익일 시가(MOO)·종가(MOC)·지정가 체결, 보호 손절 및 트레일링 스톱, 2% 리스크 비율 사이징, 시스템당 최대 10개 포지션을 지원합니다(System 7은 자산 비율로 정한 1개 포지션만 보유합니다).
 
 | 시스템 | 이름 | 스타일 | 방향 | 우위 및 진입 규칙 | 청산 / 보호 규칙 |
 |---|---|---|---|---|---|
 | **System 1** | Long Trend High Momentum | 추세 | 롱 | SPY > SMA100, 종목 SMA25 > SMA50; 200일 ROC 상위 종목 MOO 진입 | 25% 트레일링 스톱, 5×ATR 초기 손절 |
-| **System 2** | Short RSI Thrust | 평균 회귀 | 숏 | 2일 연속 상승, RSI(3) > 90; 전일 종가 대비 +4% 지정가 숏 진입 | +4% 목표가(MOC) 또는 2일 시간 청산 |
-| **System 3** | Long Mean Reversion Selloff | 평균 회귀 | 롱 | 종목 > SMA150, 3일 하락 ≥ 12.5%; 종가 대비 -7% 지정가 매수 | +4% 목표가(MOC) 또는 3일 시간 청산 |
+| **System 2** | Short RSI Thrust | 평균 회귀 | 숏 | 2일 연속 상승, RSI(3) > 90; 전일 종가 대비 +4% 지정가 숏 진입 | +4% 목표가(MOC) 또는 2일 시간 청산, 3×ATR 손절 |
+| **System 3** | Long Mean Reversion Selloff | 평균 회귀 | 롱 | 종목 > SMA150, 3일 하락 ≥ 12.5%; 종가 대비 -7% 지정가 매수 | +4% 목표가(MOC) 또는 3일 시간 청산, 2.5×ATR 손절 |
 | **System 4** | Long Trend Low Volatility | 추세 | 롱 | SPY > SMA200, HV(100) ∈ [10%, 40%], 가장 낮은 RSI(4) 순 랭킹 | 20% 트레일링 스톱, 1.5×ATR 손절 |
-| **System 5** | Long High ADX Reversal | 평균 회귀 | 롱 | 종가 > SMA100+1×ATR, ADX(7) > 55, RSI(3) < 50; -3% 지정가 매수 | +1×ATR 목표가(MOO) 또는 6일 시간 청산 |
-| **System 6** | Short High Six-Day Surge | 평균 회귀 | 숏 | 6일 상승 ≥ 20%, 2일 연속 상승 마감; +5% 지정가 숏 진입 | +5% 목표가(MOC) 또는 3일 시간 청산 |
-| **System 7** | Catastrophe Hedge | 추세 / 테일 리스크 | 숏 (SPY) | SPY 종가 = 50일 신저가; 테일 리스크 폭락(1987/2008) 방어 | SPY 70일 신고가에서 숏 커버 |
+| **System 5** | Long High ADX Reversal | 평균 회귀 | 롱 | 종가 > SMA100+1×ATR, ADX(7) > 55, RSI(3) < 50; -3% 지정가 매수 | +1×ATR 목표가(MOO) 또는 6일 시간 청산, 3×ATR 손절 |
+| **System 6** | Short High Six-Day Surge | 평균 회귀 | 숏 | 6일 상승 ≥ 20%, 2일 연속 상승 마감; +5% 지정가 숏 진입 | +5% 목표가(MOC) 또는 3일 시간 청산, 3×ATR 손절 |
+| **System 7** | Catastrophe Hedge | 추세 / 테일 리스크 | 숏 (SPY) | SPY 종가 = 50일 신저가; 테일 리스크 폭락(1987/2008) 방어 | SPY 70일 신고가에서 숏 커버, 3×ATR 손절 |
 
 스위트(suite) 구성은 책의 장 구성을 따릅니다: `suite3` (1, 3 + 2), `suite6` (1, 3, 4, 5 + 2, 6), `suite7` (suite6 + 헤지). 전체 규칙은 [`docs/systems_spec.md`](docs/systems_spec.md)에 정리되어 있으며, `examples/custom_system.py`에서 `TradingSystem`을 상속해 8번째 시스템을 추가하는 방법을 확인할 수 있습니다.
 
@@ -93,6 +93,8 @@ asts run --suite suite6 --symbols AAPL,MSFT,JPM --start 2010-01-01 --end 2019-12
 - **투자 조언이 아닙니다**: 연구 및 교육 목적으로만 제공합니다. 자세한 내용은 [`DISCLAIMER.md`](DISCLAIMER.md)에 있습니다.
 - **합성 데이터 기본값**: 재현 가능하고 구조적으로 생존 편향이 없지만, 실제 시장 데이터는 아닙니다.
 - **실제 데이터의 생존 편향**: `yfinance` 로더는 상장폐지 종목이 빠져 있어 결과가 실제보다 낙관적으로 기울 수 있습니다.
+- **비용**: `--slippage`와 `--commission`을 지정하지 않으면 슬리피지와 수수료는 0입니다. 대차 수수료, 증거금 이자, 현금 이자는 반영하지 않습니다.
+- **워밍업**: `--start` 이후 첫 200개 봉에서는 매매하지 않지만 CAGR에는 이 기간이 포함됩니다.
 - **지원 범위**: 실전 매매, 브로커 연동, 분봉 등 장중 데이터는 지원하지 않습니다.
 
 ## 문서
