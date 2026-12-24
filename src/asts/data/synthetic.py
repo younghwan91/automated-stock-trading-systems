@@ -87,7 +87,9 @@ def make_universe(
     """Return a ``{symbol: OHLCV DataFrame}`` universe including the market."""
     dates = pd.bdate_range(start=start, end=end)
     rng = np.random.default_rng(seed)
-    universe: dict[str, pd.DataFrame] = {market_symbol: make_market(dates, seed=seed + 7)}
+    # Stocks use seeds seed*1000 + k, so seed 0 would give STK007 the index's own shocks.
+    market_seed = seed + 7 if seed else 1_000_007
+    universe: dict[str, pd.DataFrame] = {market_symbol: make_market(dates, seed=market_seed)}
     for k in range(n_stocks):
         sym = f"STK{k:03d}"
         universe[sym] = make_stock(

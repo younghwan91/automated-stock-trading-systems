@@ -5,7 +5,8 @@ per-system indicator requirements through the engine) keeps the hot loop
 branch-free and makes systems trivial to read: they just index NumPy arrays.
 
 Expected input: a tidy OHLCV :class:`pandas.DataFrame` indexed by date with
-columns ``open, high, low, close, volume`` (sorted ascending).
+columns ``open, high, low, close, volume``. Rows with a missing value are treated
+as days the symbol did not trade; two rows for one date are an error.
 """
 
 from __future__ import annotations
@@ -25,7 +26,11 @@ def compute_features(df: pd.DataFrame) -> pd.DataFrame:
     missing = [c for c in OHLCV if c not in df.columns]
     if missing:
         raise ValueError(f"OHLCV frame missing columns: {missing}")
-    df = df.sort_index()
+    df = df.dropna(subset=list(OHLCV)).sort_index()
+    dates = pd.DatetimeIndex(df.index).normalize()
+    if dates.has_duplicates:
+        first = dates[dates.duplicated()][0].date()
+        raise ValueError(f"OHLCV frame has more than one row for {first}; expected daily bars")
 
     h, low, c, v = df["high"], df["low"], df["close"], df["volume"]
 
