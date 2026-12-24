@@ -112,7 +112,8 @@ def monte_carlo_equity(
         path = np.cumprod(1.0 + sample)
         terminal = path[-1]
         tot[s] = terminal - 1.0
-        cagr[s] = terminal ** (1.0 / years) - 1.0
+        # A path at or below zero is wiped out; a fractional power would give NaN.
+        cagr[s] = max(terminal, 0.0) ** (1.0 / years) - 1.0
         mdd[s] = _max_drawdown(np.concatenate([[1.0], path]))
 
     return MonteCarloResult(

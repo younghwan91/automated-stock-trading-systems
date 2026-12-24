@@ -37,12 +37,11 @@ def test_trend_system_signature(universe):
 
 
 def test_mean_reversion_short_duration(universe):
-    """System 3 mean-reversion exits within its 3-day window (+1 settle)."""
+    """System 3 mean-reversion exits within its 3-day window."""
     out = run_backtest(build_suite("s3"), universe)
-    if out.trades:
-        assert max(t.bars_held for t in out.trades) <= 4
-        reasons = {t.exit_reason for t in out.trades}
-        assert reasons <= {"profit_target", "time_exit", "stop_loss"}
+    assert out.trades
+    assert max(t.bars_held for t in out.trades) <= 3
+    assert {t.exit_reason for t in out.trades} <= {"profit_target", "time_exit", "stop_loss"}
 
 
 def test_diversification_reduces_drawdown(universe):

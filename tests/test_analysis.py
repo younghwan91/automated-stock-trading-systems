@@ -37,11 +37,22 @@ def test_monte_carlo_shapes_and_bounds():
     assert p.loc["cagr_pct", "p5"] <= p.loc["cagr_pct", "p95"]
 
 
-def test_monte_carlo_probabilities_in_range():
-    eq = _equity_curve(seed=2)
-    mc = monte_carlo_equity(eq, n_sims=400, method="iid", seed=0)
-    assert 0.0 <= mc.prob_drawdown_worse_than(20) <= 1.0
-    assert 0.0 <= mc.prob_negative_return() <= 1.0
+@pytest.mark.parametrize("method", ["iid", "block"])
+def test_monte_carlo_of_a_constant_return_is_that_return(method):
+    days = pd.bdate_range("2010-01-01", periods=253)
+    up = pd.Series(1.001 ** np.arange(253), index=days)
+    mc = monte_carlo_equity(up, n_sims=5, method=method)
+    assert mc.cagr == pytest.approx(1.001**252 - 1)
+    assert mc.prob_negative_return() == 0.0
+    down = monte_carlo_equity(1 / up, n_sims=5, method=method)
+    assert down.max_drawdown == pytest.approx(1.001**-252 - 1)
+    assert down.prob_negative_return() == down.prob_drawdown_worse_than(20) == 1.0
+
+
+def test_monte_carlo_counts_a_wiped_out_path_as_a_total_loss():
+    mc = monte_carlo_equity(pd.Series([100.0, 100.0, -50.0]), n_sims=50, horizon_days=3)
+    assert np.isfinite(mc.cagr).all()
+    assert mc.cagr.min() == -1.0
 
 
 def test_monte_carlo_rejects_unknown_method():
@@ -65,7 +76,7 @@ def test_sizing_sweep_monotonic_drawdown(universe):
     )
     dd = df.sort_values("max_pct_size")["max_drawdown_pct"].to_numpy()
     # drawdowns get deeper (more negative) as the size cap grows
-    assert dd[0] >= dd[1] >= dd[2]
+    assert dd[0] > dd[1] > dd[2]
 
 
 def test_sizing_sweep_grid_shape(universe):

@@ -26,6 +26,23 @@ def test_two_rows_for_one_date_are_rejected(frame):
         compute_features(doubled)
 
 
+def test_every_feature_uses_the_window_in_its_name(frame):
+    """A window of n bars has its first value on bar n - 1; one over changes, on bar n."""
+    out = compute_features(frame)
+    extra = {"rsi": 1, "hv": 1, "ret": 1, "roc": 1}
+    features = [c for c in out.columns if c not in frame.columns]
+    assert features
+    for name in features:
+        kind, window = name.rsplit("_", 1)
+        first = int(np.argmax(out[name].notna().to_numpy()))
+        assert first == int(window) - 1 + extra.get(kind, 0), name
+
+
+def test_features_do_not_look_ahead(frame):
+    whole, prefix = compute_features(frame), compute_features(frame.iloc[:230])
+    pd.testing.assert_frame_equal(whole.iloc[:230], prefix, check_freq=False)
+
+
 @pytest.mark.parametrize("seed", [0, 1, 2])
 def test_stocks_do_not_share_the_index_shocks(seed):
     universe = make_universe(10, "2010-01-01", "2014-12-31", seed=seed)

@@ -98,14 +98,14 @@ def test_stop_is_not_active_on_the_entry_day(direction):
     assert _entry(pf) == (1, 100)
 
 
-@pytest.mark.parametrize("direction, best_close, day3, fill", [
-    (LONG, 200, (190, 195, 140, 150), 150),     # 25% below the best close
-    (SHORT, 60, (62, 80, 61, 75), 75),          # 25% above the best close
+@pytest.mark.parametrize("direction, best, worse, day4, fill", [
+    (LONG, 200, 180, (170, 175, 140, 160), 150),     # 25% below the best close
+    (SHORT, 60, 70, (71, 80, 70, 72), 75),           # 25% above the best close
 ])
-def test_trailing_stop_follows_the_best_close(direction, best_close, day3, fill):
-    day2 = (best_close,) * 4
-    pf = _run(Scripted(direction, stop=80, trail=0.25), _bars("X", FLAT, FLAT, day2, day3))
-    assert _exit(pf) == (3, fill, "stop_loss")
+def test_trailing_stop_follows_the_best_close(direction, best, worse, day4, fill):
+    pf = _run(Scripted(direction, stop=80, trail=0.25),
+              _bars("X", FLAT, FLAT, (best,) * 4, (worse,) * 4, day4))
+    assert _exit(pf) == (4, fill, "stop_loss")
 
 
 def test_trailing_stop_ignores_intraday_highs():
@@ -129,6 +129,24 @@ def test_highest_ranked_candidates_take_the_slots():
     symbols = [_bars(f"P{p}", (p,) * 4) for p in (20, 50, 30, 40)]
     pf = _run(Scripted(slots=2, stop=15), *symbols)
     assert {sym for _, sym in pf.positions} == {"P50", "P40"}
+
+
+def test_open_positions_count_against_the_slots():
+    system = Scripted(slots=1)
+    system.entry_signal = lambda b, i: Scripted.entry_signal(system, b, 0)  # signal daily
+    pf = _run(system, _bars("X", FLAT), _bars("Y", FLAT))
+    assert len(pf.positions) == 1
+
+
+def test_new_positions_are_sized_on_current_equity():
+    system = Scripted()
+    system.sizing.max_pct_size, system.stop = 1.0, 60.0
+    system.entry_signal = lambda b, i: Scripted.entry_signal(system, b, 0)  # signal daily
+    system.exit_order = MOC
+    pf = _run(system, _bars("X", FLAT, FLAT, (200, 200, 200, 200)))
+    assert pf.closed_trades[0].pnl == 100_000
+    second, = pf.positions.values()
+    assert second.shares == 2 * pf.closed_trades[0].shares
 
 
 @pytest.mark.parametrize("warmup, entered", [(2, True), (3, False)])

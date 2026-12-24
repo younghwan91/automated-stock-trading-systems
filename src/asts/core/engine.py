@@ -36,7 +36,9 @@ from .types import Direction, EntryOrder, ExitOrder, OrderType
 @dataclass
 class BacktestConfig:
     starting_equity: float = 100_000.0
-    slippage_pct: float = 0.0          # adverse fraction applied to fills
+    # Adverse fraction applied to every fill, limit orders included: it is a cost
+    # model, so a buy can be charged slightly more than its limit price.
+    slippage_pct: float = 0.0
     commission_per_trade: float = 0.0  # flat $ per fill
     warmup_bars: int = 200             # skip until indicators are populated
     # Optional trading window. Indicators are always computed over the full
