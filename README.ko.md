@@ -12,7 +12,7 @@
 Laurens Bensdorp의 저서 *Automated Stock Trading Systems*(2020)을 학습하기 위한 비공식 코드 저장소입니다. 책에 공개된 규칙을 실행 가능한 코드로 옮겨 각 시스템의 매매 동작을 직접 확인할 수 있습니다. 저자나 출판사와 제휴·보증 관계가 없으며, 트레이딩 제품도 아닙니다.
 
 [![CI](https://github.com/younghwan91/automated-stock-trading-systems/actions/workflows/ci.yml/badge.svg)](https://github.com/younghwan91/automated-stock-trading-systems/actions/workflows/ci.yml)
-[![Python](https://img.shields.io/badge/python-3.10%20%7C%203.11%20%7C%203.12-blue)](https://www.python.org/)
+[![Python](https://img.shields.io/badge/python-3.10%20to%203.14-blue)](https://www.python.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
 [문서](docs/guide.md) · [시스템 명세](docs/systems_spec.md) · [결과](docs/results.md) · [English](README.md)

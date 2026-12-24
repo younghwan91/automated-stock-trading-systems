@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=64", "wheel"]
+requires = ["setuptools>=77", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -10,7 +10,7 @@ version = "0.1.0"
 description = "Automated Stock Trading Systems — a research-grade backtesting engine implementing the seven non-correlated systems from Laurens Bensdorp's book."
 readme = "README.md"
 requires-python = ">=3.10"
-license = { text = "MIT" }
+license = "MIT"
 authors = [{ name = "ASTS Contributors" }]
 keywords = ["trading", "backtesting", "quant", "mean-reversion", "trend-following"]
 dependencies = [
@@ -19,7 +19,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-data = ["yfinance>=0.2"]
+data = ["yfinance>=0.2.58"]  # older versions get no data from Yahoo
 dev = ["pytest>=7.0", "ruff==0.16.2"]
 plot = ["matplotlib>=3.6"]
 

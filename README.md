@@ -12,7 +12,7 @@
 An unofficial study companion to the book *Automated Stock Trading Systems* (Laurens Bensdorp, 2020): the book's published rules as runnable code, so you can watch each system trade. Not affiliated with or endorsed by the author or publisher; not a trading product.
 
 [![CI](https://github.com/younghwan91/automated-stock-trading-systems/actions/workflows/ci.yml/badge.svg)](https://github.com/younghwan91/automated-stock-trading-systems/actions/workflows/ci.yml)
-[![Python](https://img.shields.io/badge/python-3.10%20%7C%203.11%20%7C%203.12-blue)](https://www.python.org/)
+[![Python](https://img.shields.io/badge/python-3.10%20to%203.14-blue)](https://www.python.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
 [Docs](docs/guide.md) · [Systems](docs/systems_spec.md) · [Results](docs/results.md) · [한국어](README.ko.md)
