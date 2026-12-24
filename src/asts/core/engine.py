@@ -25,7 +25,7 @@ system's capital allocation.
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 
 from .position_sizing import calculate_shares
 from .portfolio import Portfolio
@@ -46,14 +46,6 @@ class BacktestConfig:
     # This is what makes walk-forward out-of-sample testing possible.
     trade_start: "object | None" = None  # datetime.date or None
     trade_end: "object | None" = None    # datetime.date or None
-
-
-@dataclass
-class BacktestResult:
-    equity_curve: "object"             # pandas.DataFrame (set by runner)
-    trades: list = field(default_factory=list)
-    portfolio: Portfolio | None = None
-    systems: list = field(default_factory=list)
 
 
 class BacktestEngine:
@@ -284,8 +276,6 @@ class BacktestEngine:
                         limit_price=spec.limit_price,
                         stop_atr_mult=spec.stop_atr_mult,
                         atr_at_signal=spec.atr,
-                        rank_value=spec.rank_value,
-                        reference_price=spec.reference_price,
                     )
                 )
 

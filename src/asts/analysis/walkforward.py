@@ -13,13 +13,14 @@ systems, not in curve-fitting the lever — which is the desirable outcome.
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 
 import pandas as pd
 
 from ..backtest import build_bars, run_on_bars
 from ..core.engine import BacktestConfig
-from .sensitivity import suite_with_sizing
+from .sensitivity import RISK_GRID, suite_with_sizing
 
 
 @dataclass
@@ -56,7 +57,7 @@ def walk_forward(
     market_symbol: str = "SPY",
     is_years: float = 4.0,
     oos_years: float = 2.0,
-    risk_grid: list[float] = (0.005, 0.01, 0.02, 0.03, 0.05),
+    risk_grid: Sequence[float] = RISK_GRID,
     objective: str = "mar",
     starting_equity: float = 100_000.0,
 ) -> WalkForwardResult:

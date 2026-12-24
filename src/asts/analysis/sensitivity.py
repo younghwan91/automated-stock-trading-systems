@@ -9,6 +9,7 @@ the cost of CAGR; aggressive sizing does the opposite.
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import replace
 
 import pandas as pd
@@ -16,6 +17,9 @@ import pandas as pd
 from ..backtest import build_bars, run_on_bars
 from ..core.engine import BacktestConfig
 from ..systems import build_suite
+
+RISK_GRID = (0.005, 0.01, 0.02, 0.03, 0.05)
+SIZE_GRID = (0.05, 0.10, 0.20)
 
 
 def suite_with_sizing(suite_name: str, **levers: float):
@@ -34,8 +38,8 @@ def suite_with_sizing(suite_name: str, **levers: float):
 def run_sizing_sweep(
     suite_name: str,
     universe: dict,
-    risk_grid: list[float] = (0.005, 0.01, 0.02, 0.03, 0.05),
-    size_grid: list[float] = (0.05, 0.10, 0.20),
+    risk_grid: Sequence[float] = RISK_GRID,
+    size_grid: Sequence[float] = SIZE_GRID,
     market_symbol: str = "SPY",
     config: BacktestConfig | None = None,
 ) -> pd.DataFrame:

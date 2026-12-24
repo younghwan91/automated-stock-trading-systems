@@ -12,7 +12,8 @@ New here? Start with the [README](../README.md).
 `run_backtest()` (`backtest.py`) is the single high-level entry point:
 universe → features/bars → `BacktestEngine` → `Portfolio` → `Metrics`. The CLI
 (`asts run|montecarlo|sensitivity|walkforward|list`) and the scripts under
-`examples/` are thin callers of the same function.
+`examples/` are thin callers of it. The sizing sweep and walk-forward run many
+backtests on one universe, so they build the bars once and call `run_on_bars()`.
 
 ```mermaid
 flowchart LR

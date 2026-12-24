@@ -10,8 +10,8 @@ Two resampling schemes:
 
 * **iid** — draw daily returns independently with replacement. Simple, but
   destroys autocorrelation (and therefore understates drawdown clustering).
-* **block** — draw contiguous blocks of ``block`` days (a stationary block
-  bootstrap). Preserves short-horizon autocorrelation, giving more realistic
+* **block** — draw contiguous blocks of ``block`` days, wrapping around the
+  end of the data (a circular block bootstrap). Preserves short-horizon autocorrelation, giving more realistic
   drawdowns. This is the default.
 """
 
