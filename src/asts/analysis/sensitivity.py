@@ -13,7 +13,7 @@ from dataclasses import replace
 
 import pandas as pd
 
-from ..backtest import run_backtest
+from ..backtest import build_bars, run_on_bars
 from ..core.engine import BacktestConfig
 from ..systems import build_suite
 
@@ -40,12 +40,12 @@ def run_sizing_sweep(
     config: BacktestConfig | None = None,
 ) -> pd.DataFrame:
     """Return a tidy DataFrame of metrics over the (risk_pct × max_pct_size) grid."""
-    base = config or BacktestConfig()
+    bars = build_bars(universe)
     rows = []
     for risk in dict.fromkeys(risk_grid):  # a repeated value would break the pivot
         for size in dict.fromkeys(size_grid):
             systems = suite_with_sizing(suite_name, risk_pct=risk, max_pct_size=size)
-            out = run_backtest(systems, universe, market_symbol=market_symbol, config=base)
+            out = run_on_bars(systems, bars, market_symbol=market_symbol, config=config)
             m = out.metrics
             rows.append(
                 {
