@@ -42,8 +42,8 @@ def run_sizing_sweep(
     """Return a tidy DataFrame of metrics over the (risk_pct × max_pct_size) grid."""
     base = config or BacktestConfig()
     rows = []
-    for risk in risk_grid:
-        for size in size_grid:
+    for risk in dict.fromkeys(risk_grid):  # a repeated value would break the pivot
+        for size in dict.fromkeys(size_grid):
             systems = suite_with_sizing(suite_name, risk_pct=risk, max_pct_size=size)
             out = run_backtest(systems, universe, market_symbol=market_symbol, config=base)
             m = out.metrics

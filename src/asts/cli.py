@@ -16,18 +16,77 @@ Examples
 from __future__ import annotations
 
 import argparse
+import datetime as dt
+import os
 import sys
+from dataclasses import asdict, fields
 
 from .backtest import run_backtest
 from .core.engine import BacktestConfig
+from .core.types import Trade
 from .metrics import format_metrics
 from .systems import SYSTEM_REGISTRY, build_suite
 
 
+SUITES = [*SYSTEM_REGISTRY, "suite3", "suite6", "suite7"]
+PLOT_FORMATS = (".png", ".svg", ".pdf")
+
+
+# -- argument types -------------------------------------------------------
+def _number(cast, low, *, above=False, below=None):
+    """argparse type: ``cast(text)``, at least ``low`` (or strictly above it)."""
+
+    def parse(text: str):
+        value = cast(text)
+        ok = value > low if above else value >= low
+        if not ok or (below is not None and value >= below):
+            limit = f"{'above' if above else 'at least'} {low}"
+            limit += f" and below {below}" if below is not None else ""
+            raise argparse.ArgumentTypeError(f"{text} must be {limit}")
+        return value
+
+    parse.__name__ = cast.__name__  # argparse names the type in "invalid ... value"
+    return parse
+
+
+def _date(text: str) -> str:
+    try:
+        return dt.date.fromisoformat(text).isoformat()
+    except ValueError:
+        raise argparse.ArgumentTypeError(f"{text!r} is not a YYYY-MM-DD date") from None
+
+
+def _grid(text: str) -> list[float]:
+    parse = _number(float, 0.0, above=True)
+    return [parse(part) for part in text.split(",") if part.strip()]
+
+
+def _prepare_output(path: str) -> None:
+    """Fail before a long run, not after it, when ``path`` cannot be written."""
+    if path:
+        os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
+
+
+def _prepare_plot(path: str) -> None:
+    if not path:
+        return
+    _prepare_output(path)
+    if not path.lower().endswith(PLOT_FORMATS):
+        raise ValueError(f"--plot needs a {'/'.join(PLOT_FORMATS)} file name, got {path!r}")
+    try:
+        import matplotlib  # noqa: F401
+    except ImportError as exc:
+        raise ImportError('--plot needs matplotlib: pip install -e ".[plot]"') from exc
+
+
+# -- data -----------------------------------------------------------------
 def _build_universe(args):
-    if args.synthetic or not args.symbols:
+    if args.start >= args.end:
+        raise ValueError(f"--start {args.start} is not before --end {args.end}")
+    if not args.symbols:
         from .data.synthetic import make_universe
 
+        print(f"Data: synthetic, {args.stocks} stocks + {args.market}, seed {args.seed}")
         return make_universe(
             n_stocks=args.stocks,
             start=args.start,
@@ -40,7 +99,13 @@ def _build_universe(args):
     symbols = [s.strip().upper() for s in args.symbols.split(",") if s.strip()]
     if args.market not in symbols:
         symbols.append(args.market)
-    return load_universe(symbols, args.start, args.end)
+    print(f"Data: Yahoo Finance, {args.start} to {args.end}")
+    universe = load_universe(symbols, args.start, args.end)
+    if args.market not in universe:
+        raise ValueError(f"no data for the market symbol {args.market!r}")
+    if len(universe) == 1 and len(symbols) > 1:
+        raise ValueError("no data for any of the requested stocks")
+    return universe
 
 
 def ascii_curve(equity, width: int = 60, height: int = 12) -> str:
@@ -61,11 +126,11 @@ def ascii_curve(equity, width: int = 60, height: int = 12) -> str:
 
 
 def cmd_run(args) -> int:
+    for path in (args.csv, args.trades_csv):
+        _prepare_output(path)
+    _prepare_plot(args.plot)
     systems = build_suite(args.suite)
     universe = _build_universe(args)
-    if args.market not in universe:
-        print(f"error: market symbol {args.market!r} not in universe", file=sys.stderr)
-        return 2
 
     cfg = BacktestConfig(
         starting_equity=args.equity,
@@ -90,7 +155,9 @@ def cmd_run(args) -> int:
     if args.trades_csv:
         import pandas as pd
 
-        pd.DataFrame([t.__dict__ for t in out.trades]).to_csv(args.trades_csv, index=False)
+        rows = [{**asdict(t), "direction": t.direction.name} for t in out.trades]
+        ledger = pd.DataFrame(rows, columns=[f.name for f in fields(Trade)])
+        ledger.to_csv(args.trades_csv, index=False)
         print(f"Trade ledger written to {args.trades_csv}")
     if args.plot:
         import pandas as pd
@@ -126,12 +193,12 @@ def cmd_montecarlo(args) -> int:
 def cmd_sensitivity(args) -> int:
     from .analysis.sensitivity import format_sweep, run_sizing_sweep
 
+    _prepare_output(args.csv)
     universe = _build_universe(args)
-    risk_grid = [float(x) for x in args.risk_grid.split(",")]
-    size_grid = [float(x) for x in args.size_grid.split(",")]
     print(f"Sizing sweep for '{args.suite}' "
-          f"({len(risk_grid)}×{len(size_grid)} grid)...\n")
-    df = run_sizing_sweep(args.suite, universe, risk_grid, size_grid, market_symbol=args.market)
+          f"({len(args.risk_grid)}×{len(args.size_grid)} grid)...\n")
+    df = run_sizing_sweep(args.suite, universe, args.risk_grid, args.size_grid,
+                          market_symbol=args.market)
     print(format_sweep(df))
     if args.csv:
         df.to_csv(args.csv, index=False)
@@ -143,13 +210,12 @@ def cmd_walkforward(args) -> int:
     from .analysis import walk_forward
 
     universe = _build_universe(args)
-    risk_grid = [float(x) for x in args.risk_grid.split(",")]
     print(f"Walk-forward for '{args.suite}' "
           f"(IS {args.is_years}y / OOS {args.oos_years}y)...\n")
     wf = walk_forward(
         args.suite, universe, market_symbol=args.market,
         is_years=args.is_years, oos_years=args.oos_years,
-        risk_grid=risk_grid, objective=args.objective,
+        risk_grid=args.risk_grid, objective=args.objective,
     )
     print(wf.summary())
     return 0
@@ -168,15 +234,18 @@ def cmd_list(args) -> int:
 
 def _add_data_args(sp, default_suite="suite7"):
     """Shared data-selection arguments for every command that needs a universe."""
-    sp.add_argument("--suite", default=default_suite,
+    sp.add_argument("--suite", default=default_suite, type=str.lower, choices=SUITES,
+                    metavar="SUITE",
                     help="system key (s1..s7) or suite (suite3/suite6/suite7)")
-    sp.add_argument("--synthetic", action="store_true", help="use offline synthetic data")
-    sp.add_argument("--symbols", default="", help="comma-separated tickers (real data)")
-    sp.add_argument("--market", default="SPY", help="market/benchmark symbol")
-    sp.add_argument("--start", default="2005-01-01")
-    sp.add_argument("--end", default="2019-12-31")
-    sp.add_argument("--stocks", type=int, default=40, help="synthetic universe size")
-    sp.add_argument("--seed", type=int, default=0, help="synthetic RNG seed")
+    source = sp.add_mutually_exclusive_group()
+    source.add_argument("--synthetic", action="store_true",
+                        help="use offline synthetic data (the default without --symbols)")
+    source.add_argument("--symbols", default="", help="comma-separated tickers (real data)")
+    sp.add_argument("--market", default="SPY", type=str.upper, help="market/benchmark symbol")
+    sp.add_argument("--start", type=_date, default="2005-01-01", help="first day, YYYY-MM-DD")
+    sp.add_argument("--end", type=_date, default="2019-12-31", help="last day, YYYY-MM-DD")
+    sp.add_argument("--stocks", type=_number(int, 1), default=40, help="synthetic universe size")
+    sp.add_argument("--seed", type=_number(int, 0), default=0, help="synthetic RNG seed")
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -185,9 +254,12 @@ def build_parser() -> argparse.ArgumentParser:
 
     r = sub.add_parser("run", help="run a backtest")
     _add_data_args(r)
-    r.add_argument("--equity", type=float, default=100_000.0)
-    r.add_argument("--slippage", type=float, default=0.0, help="adverse slippage in percent")
-    r.add_argument("--commission", type=float, default=0.0, help="flat $ per fill")
+    r.add_argument("--equity", type=_number(float, 0, above=True), default=100_000.0,
+                   help="starting equity")
+    r.add_argument("--slippage", type=_number(float, 0, below=100), default=0.0,
+                   help="adverse slippage in percent")
+    r.add_argument("--commission", type=_number(float, 0), default=0.0,
+                   help="flat $ per fill")
     r.add_argument("--csv", default="", help="write equity curve to CSV")
     r.add_argument("--trades-csv", default="", help="write trade ledger to CSV")
     r.add_argument("--chart", action="store_true", help="print the equity curve as a text chart")
@@ -196,23 +268,25 @@ def build_parser() -> argparse.ArgumentParser:
 
     mc = sub.add_parser("montecarlo", help="Monte Carlo resampling of the equity curve")
     _add_data_args(mc)
-    mc.add_argument("--sims", type=int, default=2000, help="number of simulations")
+    mc.add_argument("--sims", type=_number(int, 1), default=2000, help="number of simulations")
     mc.add_argument("--method", default="block", choices=["block", "iid"])
-    mc.add_argument("--block", type=int, default=10, help="block size (block bootstrap)")
+    mc.add_argument("--block", type=_number(int, 1), default=10, help="block size (block bootstrap)")
     mc.set_defaults(func=cmd_montecarlo)
 
     se = sub.add_parser("sensitivity", help="position-sizing sensitivity sweep (Ch. 5)")
     _add_data_args(se, default_suite="suite6")
-    se.add_argument("--risk-grid", default="0.005,0.01,0.02,0.03,0.05")
-    se.add_argument("--size-grid", default="0.05,0.10,0.20")
+    se.add_argument("--risk-grid", type=_grid, default="0.005,0.01,0.02,0.03,0.05")
+    se.add_argument("--size-grid", type=_grid, default="0.05,0.10,0.20")
     se.add_argument("--csv", default="", help="write the full grid to CSV")
     se.set_defaults(func=cmd_sensitivity)
 
     wf = sub.add_parser("walkforward", help="walk-forward optimization & OOS validation")
     _add_data_args(wf, default_suite="suite6")
-    wf.add_argument("--is-years", type=float, default=4.0, help="in-sample window (years)")
-    wf.add_argument("--oos-years", type=float, default=2.0, help="out-of-sample window (years)")
-    wf.add_argument("--risk-grid", default="0.005,0.01,0.02,0.03,0.05")
+    wf.add_argument("--is-years", type=_number(float, 0, above=True), default=4.0,
+                    help="in-sample window (years)")
+    wf.add_argument("--oos-years", type=_number(float, 0, above=True), default=2.0,
+                    help="out-of-sample window (years)")
+    wf.add_argument("--risk-grid", type=_grid, default="0.005,0.01,0.02,0.03,0.05")
     wf.add_argument("--objective", default="mar", choices=["mar", "cagr"])
     wf.set_defaults(func=cmd_walkforward)
 
@@ -224,7 +298,11 @@ def build_parser() -> argparse.ArgumentParser:
 def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
-    return args.func(args)
+    try:
+        return args.func(args)
+    except (ValueError, ImportError, OSError) as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
 
 
 if __name__ == "__main__":

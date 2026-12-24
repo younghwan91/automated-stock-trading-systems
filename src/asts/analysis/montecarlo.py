@@ -89,6 +89,8 @@ def monte_carlo_equity(
     else:
         eq = equity.astype(float)
     returns = eq.pct_change().dropna().to_numpy()
+    if n_sims < 1 or block < 1:
+        raise ValueError("n_sims and block must be at least 1")
     if returns.size < 2:
         raise ValueError("need at least two equity observations")
 
