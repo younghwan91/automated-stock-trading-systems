@@ -20,10 +20,22 @@ job is to show that the suites behave the way the book says they should.
 | **suite6** (Ch. 9) | 7.98 | -7.73 | 1.03 | **1.21** | 1432 | -0.005 |
 | **suite7** (Ch. 10) | 8.05 | -7.30 | **1.10** | **1.21** | 1448 | -0.138 |
 
+How to read the table:
+
+- **No costs.** Slippage and commission are 0 unless you set `--slippage` /
+  `--commission`; borrow fees, margin interest and interest on cash are not
+  modelled. At 0.1% slippage per fill, MAR falls to 0.85 (suite3), 0.78 (suite6)
+  and 0.95 (suite7).
+- **Warmup.** Nothing trades in the first 200 bars, but CAGR counts them.
+- **Closed trades only.** Trades, win rate and payoff ignore positions still open
+  at the end; equity includes them at market value.
+- **Correlation.** Synthetic stocks are generated independently of the index, so
+  near-zero correlation is built in, except for System 7, which trades the index.
+
 Two things to read off it:
 
 - **Combining beats picking.** No individual system reaches MAR 0.6; every
-  combined suite clears 1.0, and max drawdown drops by 2.5–3.8× against the best
+  combined suite clears 1.0 (before costs), and max drawdown drops by 2.5–3.8× against the best
   single system (System 1).
 - **The hedge earns its keep inside the suite.** System 7 is the worst standalone
   line in the table (MAR 0.04) and the only one with strongly negative benchmark
@@ -32,13 +44,12 @@ Two things to read off it:
 
 Absolute numbers depend on the synthetic data and **will not** match the book,
 which uses a real survivorship-bias-free 1995–2019 universe. What reproduces is
-the qualitative signature of each system — direction, holding period, win rate,
-correlation sign. The rule tables are in [`systems_spec.md`](systems_spec.md).
+the qualitative signature of each system — direction, holding period, win rate. The rule tables are in [`systems_spec.md`](systems_spec.md).
 
 ## Tear sheet
 
 `asts run --suite suite7 --synthetic --seed 2 --start 2006-01-01 --end 2018-12-31
---plot suite7.png` renders equity against the benchmark (log), the underwater
+--plot suite7.png` (needs `pip install -e ".[plot]"`) renders equity against the benchmark (log), the underwater
 drawdown curve, and long/short exposure:
 
 ![tear sheet](tearsheet_example.png)

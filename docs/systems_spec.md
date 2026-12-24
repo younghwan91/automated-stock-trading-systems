@@ -93,8 +93,9 @@ percent-risk and 10% percent-size cap, max 10 positions per system.
 
 ## Suites (capital allocation)
 
-Long and short books run **simultaneously** (up to 100% long + 100% short), so
-long allocations sum to 1.0 and short allocations sum to 1.0 independently.
+Long and short books run **simultaneously**, so long allocations sum to 1.0 and
+short allocations sum to 1.0 independently. Orders are sized for up to 100% long +
+100% short; exposure can drift higher as prices move, and no margin limit applies.
 
 | Suite | Long | Short |
 |---|---|---|
@@ -107,6 +108,9 @@ long allocations sum to 1.0 and short allocations sum to 1.0 independently.
 - **Execution**: every order created at the close of day *D* fills on day *D+1*
   (the book's "next day" convention). Limit orders fill only if the day's range
   touches the limit; protective stops activate the day *after* entry.
+- **Warmup**: no entries in the first 200 bars of a symbol's history.
+- **Costs**: slippage and commission are 0 unless set; borrow fees, margin interest
+  and interest on cash are not modelled.
 - **Missing bars**: a position is marked at its last close on days its symbol does
   not trade, and closed at that price (`data_end`) once its data stops for good.
 - **Wilder smoothing** is used for RSI, ATR and ADX (α = 1/period).
@@ -117,5 +121,8 @@ long allocations sum to 1.0 and short allocations sum to 1.0 independently.
   repo ships a synthetic universe so it can run offline. Plug a real data feed
   (`asts.data.yahoo`) in for closer comparison. The *qualitative* behaviour —
   trend systems with low win-rate/high payoff, mean-reversion with high
-  win-rate/low payoff, near-zero benchmark correlation for the combined suite,
-  and a large drawdown reduction from diversification — reproduces faithfully.
+  win-rate/low payoff, and a large drawdown reduction from diversification —
+  reproduces.
+- **Benchmark correlation near zero is not evidence here**: synthetic stocks are
+  generated independently of the index. On real stocks the suites move with SPY
+  (about 0.7 for suite6 in the README example).

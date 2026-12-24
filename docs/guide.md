@@ -34,7 +34,7 @@ flowchart LR
 
     SYS["systems.build_suite\n(System1..7 registry)"]
 
-    ENG["BacktestEngine.run()\n(daily loop: exits → entries → stops → signals)"]
+    ENG["BacktestEngine.run()\n(daily loop: ended data → open exits → entries\n→ stops → close exits → signals)"]
 
     PF["Portfolio\n(positions, cash, equity curve, closed trades)"]
 
