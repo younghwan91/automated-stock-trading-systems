@@ -28,7 +28,7 @@ from asts.systems import SYSTEM_REGISTRY  # noqa: E402
 
 warnings.filterwarnings("ignore")
 
-GENERATED = "2026-10-19"
+GENERATED = "2026-12-24"
 UNIVERSE = dict(n_stocks=40, start="2006-01-01", end="2018-12-31", seed=2)
 
 # Panel titles follow the README table; (number, name, style tag).

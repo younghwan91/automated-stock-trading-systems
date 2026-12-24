@@ -7,7 +7,7 @@ universe, filter, setup, ranking, entry, stop-loss, re-entry, profit protection,
 profit taking, position sizing.
 
 Common to all systems unless noted: universe = all NYSE/NASDAQ/AMEX listed
-stocks; re-entry = next day if conditions still hold; position sizing = 2%
+stocks, never the market index itself; re-entry = next day if conditions still hold; position sizing = 2%
 percent-risk and 10% percent-size cap, max 10 positions per system.
 
 ---
@@ -77,7 +77,7 @@ percent-risk and 10% percent-size cap, max 10 positions per system.
 ## System 7 — The Catastrophe Hedge  *(trend, short — SPY only)*
 | Ingredient | Rule |
 |---|---|
-| Universe | SPY only (or an equivalent derivative) |
+| Universe | The market index only: SPY, or whatever `--market` names |
 | Filter | None |
 | Setup | SPY close = lowest close of the last 50 days |
 | Entry | Next day market on open |
@@ -107,6 +107,8 @@ long allocations sum to 1.0 and short allocations sum to 1.0 independently.
 - **Execution**: every order created at the close of day *D* fills on day *D+1*
   (the book's "next day" convention). Limit orders fill only if the day's range
   touches the limit; protective stops activate the day *after* entry.
+- **Missing bars**: a position is marked at its last close on days its symbol does
+  not trade, and closed at that price (`data_end`) once its data stops for good.
 - **Wilder smoothing** is used for RSI, ATR and ADX (α = 1/period).
 - **"ATR > 4%" (System 5 filter)** is interpreted as ATR%(10) > 4, consistent
   with how the book normalises volatility across price levels elsewhere.

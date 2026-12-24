@@ -35,14 +35,14 @@ asts sensitivity --suite suite6 --synthetic \
     --risk-grid 0.005,0.01,0.02,0.03,0.05 --size-grid 0.05,0.10,0.20
 ```
 
-Example (synthetic, suite6) — note the monotonic trade-off:
+Example (suite6, from `python examples/robustness.py`) — note the trade-off:
 
 ```
 CAGR % by (risk_pct × max_pct_size)        Max Drawdown %
               0.05  0.10   0.20                      0.05   0.10   0.20
-0.01          3.05  5.21   7.15            0.01     -5.36  -8.96 -12.93
-0.02          3.15  6.41  10.35            0.02     -5.35 -10.88 -17.25
-0.05          3.15  6.65  12.97            0.05     -5.35 -10.84 -20.86
+0.01          2.97  5.08   6.60            0.01     -5.42  -8.81 -12.45
+0.02          3.09  6.42  10.11            0.02     -5.40 -10.99 -17.11
+0.05          3.09  6.65  13.07            0.05     -5.40 -11.04 -21.35
 ```
 
 ## 3. Walk-forward optimization (`asts walkforward`)
