@@ -54,6 +54,8 @@ class Portfolio:
             trail_pct=trail_pct,
             extreme_close=price,
             bars_held=0,
+            last_close=price,
+            entry_commission=commission,
         )
         self.positions[(system, symbol)] = pos
         return pos
@@ -71,7 +73,8 @@ class Portfolio:
         sign = pos.direction.sign
         self.cash += sign * pos.shares * price
         self.cash -= commission
-        pnl = (price - pos.entry_price) * pos.shares * sign - commission
+        pnl = (price - pos.entry_price) * pos.shares * sign
+        pnl -= pos.entry_commission + commission
         ret = (price - pos.entry_price) / pos.entry_price * sign
         trade = Trade(
             system=pos.system,
@@ -91,17 +94,18 @@ class Portfolio:
         return trade
 
     # --- valuation -------------------------------------------------------
+    # A symbol absent from ``mark`` did not trade that day: use its last close.
     def equity(self, mark: dict[str, float]) -> float:
         total = self.cash
         for pos in self.positions.values():
-            px = mark.get(pos.symbol, pos.entry_price)
+            px = mark.get(pos.symbol, pos.last_close)
             total += pos.direction.sign * pos.shares * px
         return total
 
     def exposures(self, mark: dict[str, float]) -> tuple[float, float]:
         long_exp = short_exp = 0.0
         for pos in self.positions.values():
-            px = mark.get(pos.symbol, pos.entry_price)
+            px = mark.get(pos.symbol, pos.last_close)
             val = pos.shares * px
             if pos.direction is Direction.LONG:
                 long_exp += val

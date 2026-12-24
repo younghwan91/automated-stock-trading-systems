@@ -8,7 +8,8 @@ independently.
 
 from __future__ import annotations
 
-from ..core.types import SizingParams
+from dataclasses import replace
+
 from .system1_long_trend_high_momentum import System1LongTrendHighMomentum
 from .system2_short_rsi_thrust import System2ShortRSIThrust
 from .system3_long_mr_selloff import System3LongMeanReversionSelloff
@@ -41,7 +42,8 @@ SYSTEM_REGISTRY = {
 
 
 def _sized(cls, allocation: float):
-    return cls(SizingParams(allocation=allocation))
+    """Instantiate ``cls`` with its own sizing defaults, scaled to ``allocation``."""
+    return cls(replace(cls().sizing, allocation=allocation))
 
 
 def build_suite(name: str):

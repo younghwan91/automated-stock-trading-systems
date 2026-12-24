@@ -13,13 +13,13 @@ systems, not in curve-fitting the lever — which is the desirable outcome.
 
 from __future__ import annotations
 
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 
 import pandas as pd
 
 from ..backtest import run_backtest
 from ..core.engine import BacktestConfig
-from ..systems import build_suite
+from .sensitivity import suite_with_sizing
 
 
 @dataclass
@@ -44,16 +44,9 @@ class WalkForwardResult:
         )
 
 
-def _suite_with_risk(suite_name: str, risk_pct: float):
-    systems = build_suite(suite_name)
-    for s in systems:
-        s.sizing = replace(s.sizing, risk_pct=risk_pct)
-    return systems
-
-
 def _run_window(suite_name, universe, market_symbol, risk, start, end, equity):
     cfg = BacktestConfig(starting_equity=equity, trade_start=start, trade_end=end)
-    systems = _suite_with_risk(suite_name, risk)
+    systems = suite_with_sizing(suite_name, risk_pct=risk)
     return run_backtest(systems, universe, market_symbol=market_symbol, config=cfg)
 
 

@@ -79,7 +79,9 @@ def compute_metrics(
     starting_equity = float(eq.iloc[0])
     ending_equity = float(eq.iloc[-1])
     total_return = ending_equity / starting_equity - 1.0
-    cagr = (ending_equity / starting_equity) ** (1.0 / years) - 1.0
+    # An account at or below zero is wiped out; a fractional power is undefined there.
+    growth = max(ending_equity / starting_equity, 0.0)
+    cagr = growth ** (1.0 / years) - 1.0
 
     dd = _drawdown_series(eq)
     max_dd = float(dd.min())
@@ -114,7 +116,7 @@ def compute_metrics(
     if benchmark is not None and len(daily_ret) > 2:
         b = benchmark.reindex(eq.index).pct_change().dropna()
         joined = pd.concat([daily_ret, b], axis=1, join="inner").dropna()
-        if len(joined) > 2 and joined.iloc[:, 1].std() > 0:
+        if len(joined) > 2 and (joined.std() > 0).all():
             corr = float(joined.iloc[:, 0].corr(joined.iloc[:, 1]))
 
     return Metrics(

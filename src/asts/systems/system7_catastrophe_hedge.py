@@ -1,6 +1,6 @@
 """System 7 — The Catastrophe Hedge.
 
-Long-term trend-following *short* on the SPY only. Goes short on a fresh 50-day
+Long-term trend-following *short* on the market index only (SPY by default). Goes short on a fresh 50-day
 closing low and stays short until a 70-day closing high. It is a net loser on a
 bullish backtest by design — it is insurance against 1929/1987/2008-style
 down-momentum regimes where the mean-reversion shorts have no setups.
@@ -17,14 +17,13 @@ import math
 from ..core.system import Bars, CandidateSpec, ExitSpec, TradingSystem
 from ..core.types import Direction, OrderType, Position, SizingParams, Style
 
-HEDGE_SYMBOL = "SPY"
-
 
 class System7CatastropheHedge(TradingSystem):
     name = "S7 Catastrophe Hedge"
     direction = Direction.SHORT
     style = Style.TREND
     trail_pct = None
+    market_only = True
 
     def __init__(self, sizing: SizingParams | None = None):
         # Single instrument: size by percent-of-equity (allocation), not risk.
@@ -34,8 +33,6 @@ class System7CatastropheHedge(TradingSystem):
         )
 
     def entry_signal(self, b: Bars, i: int) -> CandidateSpec | None:
-        if b.symbol != HEDGE_SYMBOL:
-            return None
         low50 = b.lowest_close_50[i]
         atr40 = b.atr_40[i]
         if math.isnan(low50) or math.isnan(atr40):

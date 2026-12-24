@@ -44,7 +44,7 @@ def calculate_shares(
     ``reference_price`` is the price used for the percent-size cap: the limit
     price for limit orders, or the last close as a proxy for market orders.
     """
-    if reference_price <= 0.0:
+    if not reference_price > 0.0 or math.isnan(atr):  # also rejects a NaN price
         return 0
 
     system_equity = total_equity * params.allocation

@@ -71,6 +71,8 @@ class Position:
     # high-water mark of close used for trailing stops (long) / low-water (short)
     extreme_close: float = 0.0
     bars_held: int = 0
+    last_close: float = 0.0        # most recent close seen; used to mark to market
+    entry_commission: float = 0.0  # charged to the trade's P&L when it closes
 
     @property
     def cost_basis(self) -> float:
