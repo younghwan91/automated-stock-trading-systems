@@ -54,10 +54,12 @@ class Bars:
     """
 
     def __init__(self, symbol: str, dates, cols: dict):
+        # Plain attributes, since systems read them for every bar. First, so that a
+        # data column cannot replace the fields below.
+        self.__dict__.update(cols)
         self.symbol = symbol
         self.dates = dates
         self.cols = cols
-        self.__dict__.update(cols)  # plain attributes: systems read them for every bar
 
     def __len__(self) -> int:
         return len(self.dates)

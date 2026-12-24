@@ -67,3 +67,11 @@ def test_plot_without_matplotlib_fails_before_the_run(monkeypatch, capsys):
     captured = capsys.readouterr()
     assert "matplotlib" in captured.err
     assert "Performance" not in captured.out
+
+
+def test_range_inside_the_warmup_says_why_nothing_traded(capsys):
+    argv = ["run", "--suite", "s1", "--stocks", "2", "--start", "2015-01-01"]
+    assert main([*argv, "--end", "2015-03-31"]) == 0
+    assert "first 200 bars" in capsys.readouterr().err
+    assert main([*argv, "--end", "2016-12-31"]) == 0
+    assert "first 200 bars" not in capsys.readouterr().err

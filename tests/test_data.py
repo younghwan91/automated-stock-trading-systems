@@ -4,7 +4,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from asts.data.features import compute_features
+from asts.data.features import compute_features, to_bars
 from asts.data.synthetic import make_universe
 
 
@@ -49,3 +49,27 @@ def test_stocks_do_not_share_the_index_shocks(seed):
     returns = pd.DataFrame({s: df["close"].pct_change() for s, df in universe.items()})
     corr = returns.corr()["SPY"].drop("SPY")
     assert corr.abs().max() < 0.2
+
+
+@pytest.mark.parametrize("convert", [
+    lambda index: index.strftime("%Y-%m-%d"),               # read_csv without parse_dates
+    lambda index: pd.Index(index.date, dtype=object),
+])
+def test_text_and_date_indexes_work(frame, convert):
+    expected = to_bars("X", compute_features(frame))
+    frame.index = convert(frame.index)
+    bars = to_bars("X", compute_features(frame))
+    assert list(bars.dates) == list(expected.dates)
+    np.testing.assert_array_equal(bars.sma_50, expected.sma_50)
+
+
+def test_index_without_dates_is_rejected(frame):
+    with pytest.raises(ValueError, match="indexed by date"):
+        compute_features(frame.reset_index(drop=True))
+
+
+def test_extra_columns_cannot_break_or_replace_the_bars(frame):
+    frame["ticker"] = "X"
+    frame["dates"] = 1.0
+    bars = to_bars("X", compute_features(frame))
+    assert (bars.symbol, bars.dates[0]) == ("X", frame.index[0].date())
