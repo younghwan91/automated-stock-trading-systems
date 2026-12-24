@@ -77,6 +77,9 @@ class TradingSystem(ABC):
     direction: Direction = Direction.LONG
     style: Style = Style.TREND
     trail_pct: float | None = None  # trailing-stop fraction, or None
+    # False: trades every symbol except the market index. True: trades only the
+    # market index, sized as a percent of equity rather than by percent-risk.
+    market_only: bool = False
 
     def __init__(self, sizing: SizingParams | None = None):
         self.sizing = sizing or SizingParams()

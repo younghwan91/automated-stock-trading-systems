@@ -61,8 +61,9 @@ def run_backtest(
     portfolio = engine.run()
 
     equity = equity_dataframe(portfolio)
-    benchmark = universe[market_symbol]["close"].copy()
-    benchmark.index = pd.to_datetime(benchmark.index)
+    # From the bars, so its dates match the equity curve even for tz-aware input.
+    market = bars[market_symbol]
+    benchmark = pd.Series(market.close, index=pd.to_datetime(market.dates))
     metrics = compute_metrics(equity, portfolio.closed_trades, benchmark=benchmark)
     return RunOutput(
         equity=equity,

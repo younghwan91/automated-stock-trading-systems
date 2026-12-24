@@ -13,13 +13,13 @@ systems, not in curve-fitting the lever — which is the desirable outcome.
 
 from __future__ import annotations
 
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 
 import pandas as pd
 
 from ..backtest import run_backtest
 from ..core.engine import BacktestConfig
-from ..systems import build_suite
+from .sensitivity import suite_with_sizing
 
 
 @dataclass
@@ -44,16 +44,9 @@ class WalkForwardResult:
         )
 
 
-def _suite_with_risk(suite_name: str, risk_pct: float):
-    systems = build_suite(suite_name)
-    for s in systems:
-        s.sizing = replace(s.sizing, risk_pct=risk_pct)
-    return systems
-
-
 def _run_window(suite_name, universe, market_symbol, risk, start, end, equity):
     cfg = BacktestConfig(starting_equity=equity, trade_start=start, trade_end=end)
-    systems = _suite_with_risk(suite_name, risk)
+    systems = suite_with_sizing(suite_name, risk_pct=risk)
     return run_backtest(systems, universe, market_symbol=market_symbol, config=cfg)
 
 
@@ -76,12 +69,16 @@ def walk_forward(
     def_equity = starting_equity
     opt_compound = 1.0
     def_compound = 1.0
-    mar_sum = 0.0
+    mar_days = 0.0
+    oos_days = 0
+    # Whole months, so fractional years such as 1.5 work too.
+    is_span = pd.DateOffset(months=round(is_years * 12))
+    oos_span = pd.DateOffset(months=round(oos_years * 12))
 
     is_start = t0
     while True:
-        is_end = is_start + pd.DateOffset(years=is_years)
-        oos_end = is_end + pd.DateOffset(years=oos_years)
+        is_end = is_start + is_span
+        oos_end = is_end + oos_span
         if is_end >= t1:
             break
         oos_end = min(oos_end, t1)
@@ -107,7 +104,9 @@ def walk_forward(
         def_compound *= 1.0 + def_ret
         opt_equity = oos.metrics.ending_equity
         def_equity = base.metrics.ending_equity
-        mar_sum += oos.metrics.mar
+        fold_days = (oos_e - oos_s).days
+        mar_days += oos.metrics.mar * fold_days
+        oos_days += fold_days
 
         folds.append(
             {
@@ -120,21 +119,21 @@ def walk_forward(
                 "fixed2pct_return_pct": base.metrics.total_return_pct,
             }
         )
-        is_start = is_start + pd.DateOffset(years=oos_years)
+        is_start = is_start + oos_span
 
     if not folds:
         raise ValueError("data span too short for the requested IS/OOS windows")
 
     folds_df = pd.DataFrame(folds)
-    n_oos = len(folds)
-    total_oos_years = n_oos * oos_years
-    combined_cagr = (opt_compound ** (1.0 / max(total_oos_years, 1e-9)) - 1.0) * 100.0
+    # The last fold is usually cut short by the end of the data, so annualise over
+    # the days actually covered and weight each fold's MAR by its length.
+    combined_cagr = (max(opt_compound, 0.0) ** (365.25 / oos_days) - 1.0) * 100.0
 
     return WalkForwardResult(
         folds=folds_df,
         combined_oos_return_pct=(opt_compound - 1.0) * 100.0,
         combined_oos_cagr_pct=combined_cagr,
-        avg_oos_mar=mar_sum / n_oos,
+        avg_oos_mar=mar_days / oos_days,
         default_combined_oos_return_pct=(def_compound - 1.0) * 100.0,
         objective=objective,
     )

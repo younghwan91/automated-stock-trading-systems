@@ -4,6 +4,8 @@ Execution model (matches the book's "next day" semantics):
 
 For each trading day ``d`` (the master calendar is the market/SPY calendar):
 
+0. **Ended data** — a position whose symbol has no more bars (delisted, or the
+   download stops early) is closed at its last close.
 1. **Fill** orders generated at the *previous* close using day ``d``'s bars:
    limit/market entries and scheduled market-on-open exits.
 2. **Protective stops** — for positions opened *before* ``d`` (stops are placed
@@ -193,6 +195,15 @@ class BacktestEngine:
                     self.pf.close(key, dt=dt, price=fill, reason="stop_loss",
                                   commission=self.cfg.commission_per_trade)
 
+    def _close_ended_positions(self, dt) -> None:
+        """Close positions whose price history is over; they can never exit by rule."""
+        for key, pos in list(self.pf.positions.items()):
+            if self.bars[pos.symbol].dates[-1] >= dt:
+                continue
+            slip = self._slip_sell if pos.direction is Direction.LONG else self._slip_buy
+            self.pf.close(key, dt=dt, price=slip(pos.last_close), reason="data_end",
+                          commission=self.cfg.commission_per_trade)
+
     # -- signal generation (at the close) ---------------------------------
     def _generate_signals(self, dt, mark: dict[str, float]) -> None:
         total_equity = self.pf.equity(mark)
@@ -229,6 +240,8 @@ class BacktestEngine:
 
             candidates = []
             for sym, b in self.bars.items():
+                if sys.market_only != (sym == self.market_symbol):
+                    continue
                 if self.pf.has(sys.name, sym):
                     continue
                 i = self._bars_idx(sym, dt)
@@ -243,7 +256,9 @@ class BacktestEngine:
                 continue
             candidates.sort(key=lambda t: t[0], reverse=True)
 
-            for _, sym, spec in candidates[:slots]:
+            for _, sym, spec in candidates:
+                if slots == 0:
+                    break
                 shares = calculate_shares(
                     total_equity=total_equity,
                     reference_price=spec.reference_price,
@@ -253,6 +268,7 @@ class BacktestEngine:
                 )
                 if shares <= 0:
                     continue
+                slots -= 1
                 self._pending_entries.append(
                     EntryOrder(
                         system=sys.name,
@@ -279,12 +295,14 @@ class BacktestEngine:
         for key, pos in self.pf.positions.items():
             i = self._bars_idx(pos.symbol, dt)
             if i is not None:
-                mark[pos.symbol] = self.bars[pos.symbol].close[i]
+                pos.last_close = self.bars[pos.symbol].close[i]
+                mark[pos.symbol] = pos.last_close
         return mark
 
     # -- main loop --------------------------------------------------------
     def run(self) -> Portfolio:
         for dt in self.calendar:
+            self._close_ended_positions(dt)
             self._execute_scheduled_exits(dt, OrderType.MARKET_ON_OPEN)
             self._execute_entries(dt)
             self._check_protective_stops(dt)

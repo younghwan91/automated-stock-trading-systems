@@ -18,11 +18,16 @@ from ..core.engine import BacktestConfig
 from ..systems import build_suite
 
 
-def _suite_with_sizing(suite_name: str, risk_pct: float, max_pct_size: float):
-    """Rebuild a suite, overriding the sizing levers but keeping allocations."""
+def suite_with_sizing(suite_name: str, **levers: float):
+    """Rebuild a suite, overriding sizing levers but keeping allocations.
+
+    The market hedge keeps its own sizing: it is a flat percent of equity, so
+    percent-risk and the per-stock size cap do not apply to it.
+    """
     systems = build_suite(suite_name)
     for s in systems:
-        s.sizing = replace(s.sizing, risk_pct=risk_pct, max_pct_size=max_pct_size)
+        if not s.market_only:
+            s.sizing = replace(s.sizing, **levers)
     return systems
 
 
@@ -39,7 +44,7 @@ def run_sizing_sweep(
     rows = []
     for risk in risk_grid:
         for size in size_grid:
-            systems = _suite_with_sizing(suite_name, risk, size)
+            systems = suite_with_sizing(suite_name, risk_pct=risk, max_pct_size=size)
             out = run_backtest(systems, universe, market_symbol=market_symbol, config=base)
             m = out.metrics
             rows.append(

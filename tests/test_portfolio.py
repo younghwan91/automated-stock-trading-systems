@@ -44,4 +44,5 @@ def test_commission_reduces_pnl():
             trail_pct=None, commission=1.0)
     trade = pf.close(("S", "X"), dt=dt.date(2020, 1, 2), price=10.0,
                      reason="x", commission=1.0)
-    assert trade.pnl == -1.0
+    assert trade.pnl == -2.0                       # both fills are charged
+    assert pf.cash == 100_000 + trade.pnl

@@ -97,3 +97,16 @@ def test_walk_forward_runs_and_reports(universe):
     assert {"chosen_risk_pct", "oos_mar", "oos_return_pct"} <= set(wf.folds.columns)
     # chosen risk always comes from the grid
     assert set(wf.folds["chosen_risk_pct"]) <= {1.0, 2.0, 5.0}
+
+
+def test_walk_forward_annualises_over_the_days_covered():
+    """A last fold cut short by the data must not count as a full one."""
+    universe = make_universe(n_stocks=8, start="2006-01-01", end="2010-03-31", seed=2)
+    wf = walk_forward("s1", universe, is_years=1.5, oos_years=1, risk_grid=[0.02])
+    folds = wf.folds
+    days = [(end - start).days for start, end in zip(folds["is_end"], folds["oos_end"])]
+    assert days[-1] < 300 < days[0]
+    growth = 1 + wf.combined_oos_return_pct / 100
+    expected = (growth ** (365.25 / sum(days)) - 1) * 100
+    assert wf.combined_oos_cagr_pct == pytest.approx(expected)
+    assert wf.avg_oos_mar == pytest.approx(np.average(folds["oos_mar"], weights=days))
