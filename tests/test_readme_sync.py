@@ -1,7 +1,9 @@
-"""README.md and README.ko.md must carry the same fenced shell commands."""
+"""Facts kept in two places must agree: README commands and the package version."""
 
 import re
 from pathlib import Path
+
+import asts
 
 ROOT = Path(__file__).resolve().parents[1]
 FENCE = re.compile(r"```(?:bash|sh|shell)\n(.*?)```", re.S)
@@ -20,3 +22,8 @@ def _commands(name: str) -> list[str]:
 
 def test_readme_shell_commands_match():
     assert _commands("README.md") == _commands("README.ko.md")
+
+
+def test_package_version_matches_pyproject():
+    declared = re.search(r'(?m)^version = "(.+)"$', (ROOT / "pyproject.toml").read_text("utf-8"))
+    assert declared[1] == asts.__version__

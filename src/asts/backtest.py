@@ -12,7 +12,7 @@ from dataclasses import dataclass
 import pandas as pd
 
 from .core.engine import BacktestConfig, BacktestEngine
-from .core.system import TradingSystem
+from .core.system import Bars, TradingSystem
 from .data.features import compute_features, to_bars
 from .metrics import Metrics, compute_metrics
 
@@ -25,7 +25,7 @@ class RunOutput:
     portfolio: object
 
 
-def build_bars(universe: dict[str, pd.DataFrame]) -> dict:
+def build_bars(universe: dict[str, pd.DataFrame]) -> dict[str, Bars]:
     """Compute features and convert every symbol to a :class:`Bars` object."""
     bars = {}
     for sym, df in universe.items():
@@ -56,7 +56,21 @@ def run_backtest(
     market_symbol: str = "SPY",
     config: BacktestConfig | None = None,
 ) -> RunOutput:
-    bars = build_bars(universe)
+    """Backtest ``systems`` on a raw ``{symbol: OHLCV DataFrame}`` universe."""
+    return run_on_bars(systems, build_bars(universe), market_symbol, config)
+
+
+def run_on_bars(
+    systems: list[TradingSystem],
+    bars: dict[str, Bars],
+    market_symbol: str = "SPY",
+    config: BacktestConfig | None = None,
+) -> RunOutput:
+    """Like :func:`run_backtest`, on bars from :func:`build_bars`.
+
+    Indicators do not depend on sizing or on the trading window, so repeated runs
+    over one universe should build the bars once and call this.
+    """
     engine = BacktestEngine(systems, bars, market_symbol=market_symbol, config=config)
     portfolio = engine.run()
 

@@ -7,13 +7,9 @@ lowers drawdown and raises risk-adjusted return (MAR/Sharpe).
 
 from __future__ import annotations
 
-import warnings
-
 from asts.backtest import run_backtest
 from asts.data.synthetic import make_universe
 from asts.systems import build_suite
-
-warnings.filterwarnings("ignore")
 
 
 def main() -> None:

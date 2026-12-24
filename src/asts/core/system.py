@@ -53,18 +53,11 @@ class Bars:
     NumPy array aligned to ``b.dates``. Systems index by integer bar ``i``.
     """
 
-    __slots__ = ("symbol", "dates", "cols")
-
     def __init__(self, symbol: str, dates, cols: dict):
         self.symbol = symbol
         self.dates = dates
         self.cols = cols
-
-    def __getattr__(self, name):
-        try:
-            return self.cols[name]
-        except KeyError as exc:  # pragma: no cover - defensive
-            raise AttributeError(name) from exc
+        self.__dict__.update(cols)  # plain attributes: systems read them for every bar
 
     def __len__(self) -> int:
         return len(self.dates)
@@ -78,7 +71,7 @@ class TradingSystem(ABC):
     style: Style = Style.TREND
     trail_pct: float | None = None  # trailing-stop fraction, or None
     # False: trades every symbol except the market index. True: trades only the
-    # market index, sized as a percent of equity rather than by percent-risk.
+    # market index, and keeps its own ``sizing`` when a sweep varies the levers.
     market_only: bool = False
 
     def __init__(self, sizing: SizingParams | None = None):

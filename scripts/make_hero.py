@@ -12,7 +12,6 @@ No performance numbers are printed on purpose — the picture only shows shape.
 from __future__ import annotations
 
 import sys
-import warnings
 from pathlib import Path
 
 import matplotlib.dates as mdates
@@ -25,8 +24,6 @@ from asts.backtest import run_backtest  # noqa: E402
 from asts.core.types import Direction  # noqa: E402
 from asts.data.synthetic import make_universe  # noqa: E402
 from asts.systems import SYSTEM_REGISTRY  # noqa: E402
-
-warnings.filterwarnings("ignore")
 
 GENERATED = "2026-12-24"
 UNIVERSE = dict(n_stocks=40, start="2006-01-01", end="2018-12-31", seed=2)

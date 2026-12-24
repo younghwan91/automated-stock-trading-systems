@@ -12,7 +12,7 @@ the tail risks the point estimate hides.
 
 - **`block` bootstrap** (default): draws contiguous blocks (`--block`, default
   10 days), preserving short-horizon autocorrelation and realistic drawdown
-  clustering. A stationary (wrap-around) variant.
+  clustering. Blocks wrap around the end of the data (a circular bootstrap).
 - **`iid` bootstrap**: independent draws; simpler but understates drawdowns.
 
 ```bash

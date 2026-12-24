@@ -46,7 +46,7 @@ def _normalise(df: pd.DataFrame) -> pd.DataFrame:
     df = df.rename(
         columns={
             "Open": "open", "High": "high", "Low": "low",
-            "Close": "close", "Adj Close": "adj_close", "Volume": "volume",
+            "Close": "close", "Volume": "volume",
         }
     )
     cols = ["open", "high", "low", "close", "volume"]

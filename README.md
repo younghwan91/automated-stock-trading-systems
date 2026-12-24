@@ -34,7 +34,7 @@ python examples/run_suite.py
 asts run --suite suite7 --synthetic
 ```
 
-This installs the core package (`pandas`, `numpy`, `pyyaml`), compares each system against the combined suites in ~10 seconds offline, and runs all seven systems on the reproducible synthetic universe.
+This installs the core package (`pandas`, `numpy`), compares each system against the combined suites in ~10 seconds offline, and runs all seven systems on the reproducible synthetic universe.
 
 For real prices in one line (needs internet for the Yahoo download; no API key):
 

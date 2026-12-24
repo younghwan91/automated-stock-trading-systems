@@ -1,7 +1,7 @@
 """Optional plotting of backtest results (requires the ``plot`` extra).
 
 Renders a three-panel tear sheet: equity curve (log scale) vs benchmark, the
-underwater (drawdown) curve, and net long/short exposure over time. ``matplotlib``
+underwater (drawdown) curve, and long and short exposure over time. ``matplotlib``
 is imported lazily so the core engine has no plotting dependency.
 """
 

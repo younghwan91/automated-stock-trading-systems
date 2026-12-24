@@ -43,8 +43,6 @@ class EntryOrder:
     limit_price: float | None  # None for market orders
     stop_atr_mult: float  # multiple of ATR used to derive the protective stop
     atr_at_signal: float  # ATR value captured at signal time
-    rank_value: float
-    reference_price: float  # price used for sizing (limit price or last close)
 
 
 @dataclass(slots=True)
@@ -125,13 +123,3 @@ class SizingParams:
     max_pct_size: float = 0.10      # percent-size cap per position
     max_positions: int = 10         # per system
     allocation: float = 1.0         # fraction of total equity assigned to system
-
-
-@dataclass(slots=True)
-class Fill:
-    symbol: str
-    shares: int
-    price: float
-    direction: Direction
-    is_entry: bool
-    reason: str = ""

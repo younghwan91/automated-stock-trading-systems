@@ -10,13 +10,14 @@ Two resampling schemes:
 
 * **iid** — draw daily returns independently with replacement. Simple, but
   destroys autocorrelation (and therefore understates drawdown clustering).
-* **block** — draw contiguous blocks of ``block`` days (a stationary block
-  bootstrap). Preserves short-horizon autocorrelation, giving more realistic
+* **block** — draw contiguous blocks of ``block`` days, wrapping around the
+  end of the data (a circular block bootstrap). Preserves short-horizon autocorrelation, giving more realistic
   drawdowns. This is the default.
 """
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass
 
 import numpy as np
@@ -112,7 +113,8 @@ def monte_carlo_equity(
         path = np.cumprod(1.0 + sample)
         terminal = path[-1]
         tot[s] = terminal - 1.0
-        cagr[s] = terminal ** (1.0 / years) - 1.0
+        # A path at or below zero is wiped out; a fractional power would give NaN.
+        cagr[s] = max(terminal, 0.0) ** (1.0 / years) - 1.0
         mdd[s] = _max_drawdown(np.concatenate([[1.0], path]))
 
     return MonteCarloResult(
@@ -123,12 +125,7 @@ def monte_carlo_equity(
 
 def _block_sample(returns: np.ndarray, horizon: int, block: int, rng) -> np.ndarray:
     n = returns.size
-    out = np.empty(horizon)
-    filled = 0
-    while filled < horizon:
-        start = rng.integers(0, n)
-        take = min(block, horizon - filled)
-        idx = (start + np.arange(take)) % n  # wrap-around (stationary bootstrap)
-        out[filled : filled + take] = returns[idx]
-        filled += take
-    return out
+    block = min(block, horizon)
+    starts = rng.integers(0, n, size=math.ceil(horizon / block))
+    idx = (starts[:, None] + np.arange(block)) % n  # wrap around the end of the data
+    return returns[idx.ravel()[:horizon]]

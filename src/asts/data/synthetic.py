@@ -14,8 +14,6 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
-BUSINESS_DAYS = "B"
-
 
 def _ohlc_from_close(close: np.ndarray, rng: np.random.Generator, vol: float) -> pd.DataFrame:
     n = len(close)

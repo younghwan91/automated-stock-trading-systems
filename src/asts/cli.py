@@ -1,4 +1,4 @@
-"""Command-line interface: ``asts run ...`` and ``asts list``.
+"""Command-line interface: ``asts run|montecarlo|sensitivity|walkforward|list``.
 
 Examples
 --------
@@ -21,6 +21,7 @@ import os
 import sys
 from dataclasses import asdict, fields
 
+from .analysis.sensitivity import RISK_GRID, SIZE_GRID
 from .backtest import run_backtest
 from .core.engine import BacktestConfig
 from .core.types import Trade
@@ -275,8 +276,8 @@ def build_parser() -> argparse.ArgumentParser:
 
     se = sub.add_parser("sensitivity", help="position-sizing sensitivity sweep (Ch. 5)")
     _add_data_args(se, default_suite="suite6")
-    se.add_argument("--risk-grid", type=_grid, default="0.005,0.01,0.02,0.03,0.05")
-    se.add_argument("--size-grid", type=_grid, default="0.05,0.10,0.20")
+    se.add_argument("--risk-grid", type=_grid, default=RISK_GRID)
+    se.add_argument("--size-grid", type=_grid, default=SIZE_GRID)
     se.add_argument("--csv", default="", help="write the full grid to CSV")
     se.set_defaults(func=cmd_sensitivity)
 
@@ -286,7 +287,7 @@ def build_parser() -> argparse.ArgumentParser:
                     help="in-sample window (years)")
     wf.add_argument("--oos-years", type=_number(float, 0, above=True), default=2.0,
                     help="out-of-sample window (years)")
-    wf.add_argument("--risk-grid", type=_grid, default="0.005,0.01,0.02,0.03,0.05")
+    wf.add_argument("--risk-grid", type=_grid, default=RISK_GRID)
     wf.add_argument("--objective", default="mar", choices=["mar", "cagr"])
     wf.set_defaults(func=cmd_walkforward)
 

@@ -13,13 +13,14 @@ systems, not in curve-fitting the lever — which is the desirable outcome.
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 
 import pandas as pd
 
-from ..backtest import run_backtest
+from ..backtest import build_bars, run_on_bars
 from ..core.engine import BacktestConfig
-from .sensitivity import suite_with_sizing
+from .sensitivity import RISK_GRID, suite_with_sizing
 
 
 @dataclass
@@ -44,10 +45,10 @@ class WalkForwardResult:
         )
 
 
-def _run_window(suite_name, universe, market_symbol, risk, start, end, equity):
+def _run_window(suite_name, bars, market_symbol, risk, start, end, equity):
     cfg = BacktestConfig(starting_equity=equity, trade_start=start, trade_end=end)
     systems = suite_with_sizing(suite_name, risk_pct=risk)
-    return run_backtest(systems, universe, market_symbol=market_symbol, config=cfg)
+    return run_on_bars(systems, bars, market_symbol=market_symbol, config=cfg)
 
 
 def walk_forward(
@@ -56,12 +57,13 @@ def walk_forward(
     market_symbol: str = "SPY",
     is_years: float = 4.0,
     oos_years: float = 2.0,
-    risk_grid: list[float] = (0.005, 0.01, 0.02, 0.03, 0.05),
+    risk_grid: Sequence[float] = RISK_GRID,
     objective: str = "mar",
     starting_equity: float = 100_000.0,
 ) -> WalkForwardResult:
     """Roll IS/OOS windows across the data, optimizing ``risk_pct`` each fold."""
-    dates = pd.to_datetime(universe[market_symbol].index)
+    bars = build_bars(universe)
+    dates = pd.to_datetime(bars[market_symbol].dates)
     t0, t1 = dates.min(), dates.max()
 
     folds = []
@@ -91,14 +93,14 @@ def walk_forward(
         # In-sample: pick the risk level that maximises the objective.
         best_risk, best_obj = risk_grid[len(risk_grid) // 2], -1e18
         for risk in risk_grid:
-            out = _run_window(suite_name, universe, market_symbol, risk, is_s, is_e, starting_equity)
+            out = _run_window(suite_name, bars, market_symbol, risk, is_s, is_e, starting_equity)
             val = getattr(out.metrics, "mar" if objective == "mar" else "cagr_pct")
             if val > best_obj:
                 best_obj, best_risk = val, risk
 
         # Out-of-sample: apply the chosen risk, and a fixed-2% baseline.
-        oos = _run_window(suite_name, universe, market_symbol, best_risk, oos_s, oos_e, opt_equity)
-        base = _run_window(suite_name, universe, market_symbol, 0.02, oos_s, oos_e, def_equity)
+        oos = _run_window(suite_name, bars, market_symbol, best_risk, oos_s, oos_e, opt_equity)
+        base = _run_window(suite_name, bars, market_symbol, 0.02, oos_s, oos_e, def_equity)
 
         opt_ret = oos.metrics.total_return_pct / 100.0
         def_ret = base.metrics.total_return_pct / 100.0

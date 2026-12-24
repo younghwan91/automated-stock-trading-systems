@@ -89,7 +89,8 @@ def apply(mode: str) -> dict:
 def render_both(draw, out_dir="docs/images", name="hero", figsize=(12, 5), ncols=1, nrows=1, **subplot_kw):
     """draw(fig, ax_or_axes, p) 를 light/dark 로 두 번 호출해 PNG 두 장을 저장한다."""
     import pathlib
-    out = pathlib.Path(out_dir); out.mkdir(parents=True, exist_ok=True)
+    out = pathlib.Path(out_dir)
+    out.mkdir(parents=True, exist_ok=True)
     paths = []
     for mode in ("light", "dark"):
         p = apply(mode)
